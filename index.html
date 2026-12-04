@@ -3,33 +3,16 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Pan Talents ATS — maquette du SI de recrutement</title>
-<meta name="description" content="Maquette cliquable du futur système de suivi des candidatures de Pan Talents (étude de cas RH 2.0).">
+<title>Pan Talents</title>
+<meta name="description" content="Maquette du futur espace de recrutement de Pan Talents (étude de cas RH 2.0). Chaque personne se connecte à son propre espace.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Fraunces:opsz,wght,SOFT@9..144,500..700,0..100&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=Fraunces:ital,opsz,wght,SOFT@0,9..144,500..700,0..100;1,9..144,500..700,0..100&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
-<body data-theme="client">
-<header class="top">
-  <div class="top-in">
-    <div class="brand"><span class="logo" aria-hidden="true">PT</span><div><strong>Pan Talents ATS</strong><span>Suivi des candidatures</span></div></div>
-    <nav class="roles" id="roles" aria-label="Choisir un rôle"></nav>
-    <button class="btn-quiet" id="reset" title="Remettre les données de démonstration">Réinitialiser la démo</button>
-  </div>
-  <div class="banner"><div class="banner-in" id="banner"></div></div>
-</header>
-
-<div class="layout">
-  <aside class="col-side" id="side" aria-label="Offres"></aside>
-  <main id="main"></main>
-  <aside class="col-log" aria-label="Historique">
-    <h3 class="log-title">Historique du processus</h3>
-    <ol class="log" id="log"></ol>
-  </aside>
-</div>
+<body>
+<div id="app"></div>
 <div id="toast" role="status" aria-live="polite"></div>
-<footer>Maquette pédagogique pour l'étude de cas « RH 2.0 – Pan Talents » (EP-704E, Spécification de systèmes d'information). Toutes les données sont fictives.</footer>
 <script src="app.js"></script>
 </body>
 </html>
