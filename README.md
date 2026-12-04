@@ -10,10 +10,10 @@ Chaque personne se connecte à son propre espace. Mot de passe commun : `demo`. 
 
 | Personne | Rôle | E-mail |
 |---|---|---|
-| Claire Dubois | Client (Nexa Systems) | c.dubois@nexa-systems.fr |
-| Karim Idrissi | Chargé d'affaires | k.idrissi@pan-talents.fr |
-| Sarah Benali | Agent de recrutement (exemple pour l'équipe) | s.benali@pan-talents.fr |
-| Paul Roux | Expert domaine | p.roux@pan-talents.fr |
+| Naela Dubois | Client (Nexa Systems) | n.dubois@nexa-systems.fr |
+| Reda Idrissi | Chargé d'affaires | r.idrissi@pan-talents.fr |
+| Yasser Benali | Agent de recrutement (exemple pour l'équipe) | y.benali@pan-talents.fr |
+| Soufiane Roux | Expert domaine | s.roux@pan-talents.fr |
 
 ## Écrans
 

@@ -13,13 +13,13 @@ const MOTS_CLES = {
 };
 const TOUS_MC = [...new Set(Object.entries(MOTS_CLES).flatMap(([p, c]) => [p, ...c]))];
 const AGENTS = [
-  { nom: 'Sarah Benali', domaines: ['IT'] },
-  { nom: 'Hugo Martin', domaines: ['Conception mécanique'] },
+  { nom: 'Yasser Benali', domaines: ['IT'] },
+  { nom: 'Zakaria Martin', domaines: ['Conception mécanique'] },
   { nom: 'Inès Haddad', domaines: ['Management de projet', 'Commerce'] },
 ];
-const CHAF = { nom: 'Karim Idrissi', clients: ['Nexa Systems', 'Atelier Volta'] };
-const CLIENT = { nom: 'Claire Dubois', entreprise: 'Nexa Systems', compte: 'c.dubois@nexa-systems.fr' };
-const ED = { nom: 'Paul Roux', titre: 'Expert Domaine' };
+const CHAF = { nom: 'Reda Idrissi', clients: ['Nexa Systems', 'Atelier Volta'] };
+const CLIENT = { nom: 'Naela Dubois', entreprise: 'Nexa Systems', compte: 'n.dubois@nexa-systems.fr' };
+const ED = { nom: 'Soufiane Roux', titre: 'Expert Domaine' };
 
 // Vivier simulé des plateformes partenaires (profils fictifs). err = mots clés mal extraits.
 const VIVIER = [
@@ -47,10 +47,10 @@ const ROLES = {
 // Un compte de démonstration par rôle (mot de passe commun)
 const MOT_DE_PASSE = 'demo';
 const ACCOUNTS = [
-  { id: 'claire', role: 'client', nom: CLIENT.nom, email: CLIENT.compte, titre: `Responsable RH chez ${CLIENT.entreprise}` },
-  { id: 'karim', role: 'chaf', nom: CHAF.nom, email: 'k.idrissi@pan-talents.fr', titre: "Chargé d'affaires chez Pan Talents" },
-  { id: 'sarah', role: 'agr', nom: AGENTS[0].nom, email: 's.benali@pan-talents.fr', titre: 'Agent de recrutement chez Pan Talents' },
-  { id: 'paul', role: 'ed', nom: ED.nom, email: 'p.roux@pan-talents.fr', titre: 'Expert domaine chez Pan Talents' },
+  { id: 'naela', role: 'client', nom: CLIENT.nom, email: CLIENT.compte, titre: `Responsable RH chez ${CLIENT.entreprise}` },
+  { id: 'reda', role: 'chaf', nom: CHAF.nom, email: 'r.idrissi@pan-talents.fr', titre: "Chargé d'affaires chez Pan Talents" },
+  { id: 'yasser', role: 'agr', nom: AGENTS[0].nom, email: 'y.benali@pan-talents.fr', titre: 'Agent de recrutement chez Pan Talents' },
+  { id: 'soufiane', role: 'ed', nom: ED.nom, email: 's.roux@pan-talents.fr', titre: 'Expert domaine chez Pan Talents' },
 ];
 
 // Étapes du parcours : [statut, nom de l'étape, rôle qui doit agir]
@@ -69,7 +69,7 @@ const A_FAIRE = { deposee: 'préparer la fiche de poste', affectee: "publier l'o
 const EN_COURS = { deposee: 'prépare la fiche de poste', affectee: "publie l'offre", collecte: 'collecte les candidatures', verif: 'vérifie les mots clés', verifiee: 'choisit les meilleurs profils', selection: 'prépare la proposition', proposee: 'étudie la liste proposée' };
 
 /* ---------------- état ---------------- */
-const KEY = 'pt-ats-v3';
+const KEY = 'pt-ats-v4';
 const JOUR = 864e5;
 let uid = 100;
 const cand = (v, statut) => ({ id: 'c' + (uid++), nom: v.nom, plat: v.plat, aca: v.aca, pro: v.pro, mc: [...v.mc, ...(v.err || [])], statut });
@@ -79,8 +79,8 @@ function seed() {
   uid = 100;
   const s = { user: null, log: [], offres: [] };
   const o1 = { id: 'O-101', titre: 'Développeur·se Python / Data', entreprise: 'Nexa Systems', compte: CLIENT.compte, autorises: [], domaine: 'IT', desc: 'Renfort de l\'équipe data : pipelines, API Python, requêtes SQL.', mc: [], nb: 4, limite: '2027-01-15', statut: 'deposee', agent: null, plats: [], cands: [], tour: 1, limiteDepassee: false };
-  const o2 = { id: 'O-102', titre: 'Ingénieur·e conception mécanique', entreprise: 'Atelier Volta', compte: 'recrutement@atelier-volta.fr', autorises: [], domaine: 'Conception mécanique', desc: 'Conception de pièces sous Catia / SolidWorks, calculs RDM.', mc: ['Mécanique'], nb: 4, limite: '2026-12-20', statut: 'collecte', agent: 'Hugo Martin', plats: ['LinkedIn', 'Xing'], cands: [cand(VIVIER[4], 'Extraite'), cand(VIVIER[8], 'Extraite')], tour: 1, limiteDepassee: false };
-  const o3 = { id: 'O-103', titre: 'Data engineer', entreprise: 'Nexa Systems', compte: CLIENT.compte, autorises: ['j.morel@nexa-systems.fr'], domaine: 'IT', desc: 'Industrialisation des flux de données.', mc: ['Python', 'SQL', 'BD'], nb: 3, limite: '2026-12-10', statut: 'verif', agent: 'Sarah Benali', plats: ['LinkedIn', 'Monster'], cands: [cand(VIVIER[6], 'Extraite'), cand(VIVIER[2], 'Extraite'), cand(VIVIER[1], 'Extraite')], tour: 1, limiteDepassee: false };
+  const o2 = { id: 'O-102', titre: 'Ingénieur·e conception mécanique', entreprise: 'Atelier Volta', compte: 'recrutement@atelier-volta.fr', autorises: [], domaine: 'Conception mécanique', desc: 'Conception de pièces sous Catia / SolidWorks, calculs RDM.', mc: ['Mécanique'], nb: 4, limite: '2026-12-20', statut: 'collecte', agent: 'Zakaria Martin', plats: ['LinkedIn', 'Xing'], cands: [cand(VIVIER[4], 'Extraite'), cand(VIVIER[8], 'Extraite')], tour: 1, limiteDepassee: false };
+  const o3 = { id: 'O-103', titre: 'Data engineer', entreprise: 'Nexa Systems', compte: CLIENT.compte, autorises: ['j.morel@nexa-systems.fr'], domaine: 'IT', desc: 'Industrialisation des flux de données.', mc: ['Python', 'SQL', 'BD'], nb: 3, limite: '2026-12-10', statut: 'verif', agent: 'Yasser Benali', plats: ['LinkedIn', 'Monster'], cands: [cand(VIVIER[6], 'Extraite'), cand(VIVIER[2], 'Extraite'), cand(VIVIER[1], 'Extraite')], tour: 1, limiteDepassee: false };
   const o4 = { id: 'O-104', titre: 'Chef·fe de projet IT', entreprise: 'Nexa Systems', compte: CLIENT.compte, autorises: [], domaine: 'Management de projet', desc: 'Pilotage de projets de déploiement SI.', mc: ['Gestion de projet'], nb: 3, limite: '2026-12-01', statut: 'proposee', agent: 'Inès Haddad', plats: ['LinkedIn'], cands: [cand(VIVIER[3], 'Proposée'), cand(VIVIER[9], 'Proposée'), cand(VIVIER[0], 'Proposée')], tour: 1, limiteDepassee: true };
   o3.cands[1].mc = ['C++', 'CAO', 'RDM', 'Python'];
   s.offres = [o1, o2, o3, o4];
@@ -89,15 +89,15 @@ function seed() {
     L(ilYa(9, 10, 15), o4, 'chaf', 'Fiche de poste créée', 'Mots clés : Gestion de projet. Offre confiée à Inès Haddad.'),
     L(ilYa(8, 14, 40), o4, 'agr', 'Offre publiée', 'Post publié sur LinkedIn.'),
     L(ilYa(6, 9, 5), o4, 'agr', 'Candidatures extraites', '3 profils importés depuis LinkedIn.'),
-    L(ilYa(4, 17, 20), o4, 'agr', 'Collecte clôturée', 'Date limite atteinte, 3 candidatures envoyées à Paul Roux.'),
+    L(ilYa(4, 17, 20), o4, 'agr', 'Collecte clôturée', 'Date limite atteinte, 3 candidatures envoyées à Soufiane Roux.'),
     L(ilYa(3, 11, 0), o4, 'ed', 'Mots clés vérifiés', 'Scores recalculés.'),
-    L(ilYa(2, 16, 30), o4, 'agr', '3 candidats sélectionnés', 'Score minimum 50 %. Transmis à Karim Idrissi.'),
+    L(ilYa(2, 16, 30), o4, 'agr', '3 candidats sélectionnés', 'Score minimum 50 %. Transmis à Reda Idrissi.'),
     L(ilYa(1, 10, 45), o4, 'chaf', 'Proposition envoyée au client', '3 candidats à étudier.'),
-    L(ilYa(5, 9, 30), o3, 'chaf', 'Fiche de poste créée', 'Mots clés : Python, SQL, BD. Offre confiée à Sarah Benali.'),
+    L(ilYa(5, 9, 30), o3, 'chaf', 'Fiche de poste créée', 'Mots clés : Python, SQL, BD. Offre confiée à Yasser Benali.'),
     L(ilYa(4, 15, 0), o3, 'agr', 'Offre publiée', 'Post publié sur LinkedIn et Monster.'),
     L(ilYa(2, 9, 10), o3, 'agr', 'Candidatures extraites', '3 profils importés.'),
-    L(ilYa(0, 8, 50), o3, 'agr', 'Collecte clôturée', '3 candidatures envoyées à Paul Roux pour vérification.'),
-    L(ilYa(3, 14, 0), o2, 'chaf', 'Fiche de poste créée', 'Mots clés : Mécanique. Offre confiée à Hugo Martin.'),
+    L(ilYa(0, 8, 50), o3, 'agr', 'Collecte clôturée', '3 candidatures envoyées à Soufiane Roux pour vérification.'),
+    L(ilYa(3, 14, 0), o2, 'chaf', 'Fiche de poste créée', 'Mots clés : Mécanique. Offre confiée à Zakaria Martin.'),
     L(ilYa(2, 11, 20), o2, 'agr', 'Offre publiée', 'Post publié sur LinkedIn et Xing.'),
     L(ilYa(1, 9, 0), o2, 'agr', 'Candidatures extraites', '2 profils importés.'),
     L(ilYa(0, 8, 30), o1, 'client', 'Nouvelle offre déposée', `Transmise à ${CHAF.nom}.`),
