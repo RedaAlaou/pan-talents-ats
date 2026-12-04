@@ -95,9 +95,25 @@ function visibles(role = S.role) {
   return S.offres.filter(o => o.statut !== 'deposee');
 }
 const dateFr = d => new Date(d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+// Ce que la personne doit faire à chaque étape (à l'infinitif)
+const A_FAIRE = { deposee: 'préparer la fiche de poste', affectee: "publier l'offre", collecte: 'collecter les candidatures', verif: 'vérifier les mots clés', verifiee: 'sélectionner les candidatures', selection: 'envoyer la proposition au client', proposee: 'décider de la liste proposée' };
+const prenom = nom => nom.split(' ')[0];
+const initiales = nom => nom.split(/\s+/).filter(Boolean).map(w => w[0]).join('').slice(0, 2).toUpperCase();
+const avatar = (nom, c, cls = '') => `<span class="av ${cls}" style="--c:${c}" aria-hidden="true">${esc(initiales(nom))}</span>`;
+// La personne qui tient un rôle pour une offre donnée
+function qui(role, o) {
+  if (role === 'client') return o && o.entreprise !== CLIENT.entreprise ? { nom: 'Client ' + o.entreprise, court: 'le client' } : { nom: CLIENT.nom, court: prenom(CLIENT.nom) };
+  if (role === 'chaf') return { nom: CHAF.nom, court: prenom(CHAF.nom) };
+  if (role === 'ed') return { nom: ED.nom, court: prenom(ED.nom) };
+  const n = (o && o.agent) || 'Agent de recrutement';
+  return { nom: n, court: o && o.agent ? prenom(n) : "l'agent" };
+}
 function etatOffre(o) {
   const e = etape(o.statut);
-  return e[2] ? `${e[1]} (${ROLES[e[2]].long.toLowerCase()})` : 'Liste validée par le client';
+  if (!e[2]) return 'Recrutement terminé';
+  if (aFaire(o, S.role)) return `À vous : ${A_FAIRE[o.statut]}`;
+  const p = qui(e[2], o).court;
+  return `${p.charAt(0).toUpperCase() + p.slice(1)} doit ${A_FAIRE[o.statut]}`;
 }
 
 /* ---------------- rendu ---------------- */
@@ -107,18 +123,20 @@ function render() {
     const n = aTraiter(k);
     return `<button data-role="${k}" class="${S.role === k ? 'on' : ''}" style="--c:${r.c}" aria-pressed="${S.role === k}"><i></i>${r.long}${n ? `<span class="n" title="${n} offre(s) à traiter">${n}</span>` : ''}</button>`;
   }).join('');
+  const rc = ROLES[S.role].c;
   const ident = {
-    client: [`${CLIENT.nom}, compte client de ${CLIENT.entreprise}`, `Connecté avec ${CLIENT.compte}`],
-    chaf: [`${CHAF.nom}, chargé d'affaires`, `Responsable des clients ${CHAF.clients.join(' et ')}`],
-    agr: ['Agents de recrutement', AGENTS.map(a => `${a.nom} (${a.domaines.join(', ')})`).join(', ')],
-    ed: [`${ED.nom}, expert domaine`, 'Corrige les mots clés extraits par les plateformes'],
+    client: [prenom(CLIENT.nom), avatar(CLIENT.nom, rc, 'lg'), `Compte client de ${CLIENT.entreprise} (${CLIENT.compte}).`],
+    chaf: [prenom(CHAF.nom), avatar(CHAF.nom, rc, 'lg'), `Vous suivez les clients ${CHAF.clients.join(' et ')}.`],
+    agr: [AGENTS.map(a => prenom(a.nom)).join(', ').replace(/, ([^,]*)$/, ' et $1'), AGENTS.map(a => avatar(a.nom, rc)).join(''), "L'équipe de recrutement, chacun sur son domaine."],
+    ed: [prenom(ED.nom), avatar(ED.nom, rc, 'lg'), 'Vous corrigez les mots clés extraits par les plateformes.'],
   }[S.role];
   const n = aTraiter(S.role);
-  $('#banner').innerHTML = `<div><b>${esc(ident[0])}</b><p>${esc(ident[1])}</p></div><span class="todo">${n ? `${n} offre${n > 1 ? 's' : ''} à traiter` : 'Rien à traiter pour le moment'}</span>`;
+  const phrase = n ? `${n} offre${n > 1 ? 's attendent' : ' attend'} votre action.` : 'Tout est à jour, rien ne vous attend pour le moment.';
+  $('#banner').innerHTML = `<div class="who-row"><span class="who-row">${ident[1]}</span><div><b>Bonjour ${esc(ident[0])}</b><p>${esc(ident[2])} ${phrase}</p></div></div><span class="todo">${ROLES[S.role].long}</span>`;
 
   const list = visibles();
   if (S.sel !== 'new' && (!S.sel || !list.find(o => o.id === S.sel))) S.sel = (list.find(o => aFaire(o, S.role)) || list[0] || {}).id || null;
-  const item = o => `<button class="offer ${S.sel === o.id ? 'sel' : ''}" data-sel="${o.id}" style="--owner:${ownerColor(o)}"><span class="t">${esc(o.titre)}</span><span class="m">${esc(o.entreprise)}, ${esc(o.id)}</span><span class="s"><i></i>${esc(etatOffre(o))}</span></button>`;
+  const item = o => `<button class="offer ${S.sel === o.id ? 'sel' : ''}" data-sel="${o.id}" style="--owner:${ownerColor(o)}"><span class="t">${esc(o.titre)}</span><span class="m">${esc(o.entreprise)}, ${esc(o.id)}</span><span class="s">${owner(o) ? avatar(qui(owner(o), o).nom, ownerColor(o)) : avatar('✓', 'var(--good)')}${esc(etatOffre(o))}</span></button>`;
   const groups = [
     ['À traiter', list.filter(o => aFaire(o, S.role))],
     ['En cours chez un autre rôle', list.filter(o => !aFaire(o, S.role) && o.statut !== 'validee')],
@@ -137,7 +155,8 @@ function piste(o) {
   return `<ol class="track" aria-label="Avancement de l'offre">${ETAPES.map((e, j) => {
     const r = e[2] ? ROLES[e[2]] : null, c = r ? r.c : 'var(--good)';
     const cls = j < i ? 'done' : j === i ? 'cur' : '';
-    return `<li class="${cls}" style="--o:${c}" ${j === i ? 'aria-current="step"' : ''}><span class="dot">${j < i ? '✓' : ''}</span>${e[1]}<span class="who">${r ? r.label : 'Fin'}</span></li>`;
+    const p = e[2] ? qui(e[2], o).court : 'Fin';
+    return `<li class="${cls}" style="--o:${c}" ${j === i ? 'aria-current="step"' : ''}><span class="dot">${j < i ? '✓' : ''}</span>${e[1]}<span class="who">${esc(p.charAt(0).toUpperCase() + p.slice(1))}</span></li>`;
   }).join('')}</ol>`;
 }
 function entete(o) {
@@ -152,18 +171,19 @@ function entete(o) {
     <div style="grid-column:1/-1"><dt>Mots clés de la fiche</dt><dd>${o.mc.length ? `<span class="chips">${o.mc.map(k => `<span class="chip fiche">${esc(k)}${MOTS_CLES[k] ? ` (${MOTS_CLES[k].join(', ')})` : ''}</span>`).join('')}</span>` : 'À définir par le chargé d\'affaires'}</dd></div>
   </dl>${piste(o)}</section>`;
 }
-function action(titre, intro, corps) {
-  return `<section class="action"><div class="action-head"><small>Votre action, ${ROLES[S.role].long.toLowerCase()}</small><h3>${titre}</h3>${intro ? `<p>${intro}</p>` : ''}</div><div class="action-body">${corps}</div></section>`;
+function action(titre, intro, corps, o) {
+  const moi = qui(S.role, o);
+  return `<section class="action"><div class="action-head">${avatar(moi.nom, ROLES[S.role].c, 'lg')}<small>À vous de jouer, ${esc(moi.court)}</small><h3>${titre}</h3>${intro ? `<p>${intro}</p>` : ''}</div><div class="action-body">${corps}</div></section>`;
 }
 function attente(o) {
   const e = etape(o.statut);
   let h = '';
   if (!e[2]) {
     const ret = o.cands.filter(c => /Retenue/.test(c.statut)).length;
-    h = `<div class="waiting" style="--o:var(--good);--o-bg:var(--good-bg)"><span class="ico">✓</span><p><b>Processus terminé.</b> Le client a validé la liste : ${ret} candidature${ret > 1 ? 's' : ''} transmise${ret > 1 ? 's' : ''}. Chaque candidat a reçu un avis.</p></div>`;
+    h = `<div class="waiting" style="--o:var(--good);--o-bg:var(--good-bg)"><span class="ico">✓</span><p><b>Recrutement terminé.</b> Le client a validé la liste : ${ret} candidature${ret > 1 ? 's' : ''} transmise${ret > 1 ? 's' : ''}. Chaque candidat a reçu un avis.</p></div>`;
   } else {
-    const r = ROLES[e[2]];
-    h = `<div class="waiting" style="--o:${r.c};--o-bg:${r.bg}"><span class="ico">${r.label[0]}</span><p><b>En attente : ${r.long}.</b> Étape « ${e[1]} ». Vous n'avez rien à faire sur cette offre pour l'instant.</p><button class="btn-quiet" data-role="${e[2]}">Voir en tant que ${r.long.toLowerCase()}</button></div>`;
+    const r = ROLES[e[2]], p = qui(e[2], o), P = p.court.charAt(0).toUpperCase() + p.court.slice(1);
+    h = `<div class="waiting">${avatar(p.nom, r.c, 'lg')}<p><b>${esc(P)} s'en occupe.</b> ${esc(P)} (${r.long.toLowerCase()}) doit ${A_FAIRE[o.statut]}. Vous n'avez rien à faire sur cette offre pour l'instant.</p><button class="btn-quiet" data-role="${e[2]}">Voir l'écran de ${esc(p.court)}</button></div>`;
   }
   if (o.cands.length) h += `<section class="panel"><div class="panel-body"><h3 style="margin-bottom:14px">Candidatures (${o.cands.length})</h3>${tableCands(o, { statut: true })}</div></section>`;
   return h;
@@ -175,7 +195,7 @@ function tableCands(o, opt = {}) {
     const sc = score(o, c);
     const stCls = /Retenue|Sélectionnée/.test(c.statut) ? 'ok' : /Non retenue|Écartée|Supprimée/.test(c.statut) ? 'ko' : '';
     return `<tr>${opt.check ? `<td><input type="checkbox" data-chk="${c.id}" ${c.garde !== false ? 'checked' : ''} aria-label="Garder ${esc(c.nom)}"></td>` : ''}
-      <td><div class="name">${esc(c.nom)}</div><div class="via">via ${esc(c.plat)}</div></td>
+      <td><div class="person">${avatar(c.nom, 'var(--ink-2)', 'soft')}<div><div class="name">${esc(c.nom)}</div><div class="via">via ${esc(c.plat)}</div></div></div></td>
       <td class="cv"><span>${esc(c.aca)}</span><span>${esc(c.pro)}</span></td>
       <td><div class="chips">${c.mc.map(k => `<span class="chip ${r.has(k) ? 'hit' : ''}">${esc(k)}${opt.edit ? `<button data-rmkw="${c.id}|${esc(k)}" aria-label="Retirer ${esc(k)}">×</button>` : ''}</span>`).join('')}</div>
         ${opt.edit ? `<select class="add-kw" data-addkw-sel="${c.id}" aria-label="Ajouter un mot clé à ${esc(c.nom)}"><option value="">Ajouter un mot clé</option>${TOUS_MC.filter(k => !c.mc.includes(k) && !MOTS_CLES[k]).map(k => `<option>${esc(k)}</option>`).join('')}</select>` : ''}</td>
@@ -200,7 +220,7 @@ function vueOffre(o) {
   if (r === 'client' && st === 'proposee') {
     h += action('Décider de la liste proposée', "Décochez les candidatures que vous ne voulez pas. Vous pouvez valider toute la liste, la valider après suppression, ou la refuser : le processus est alors relancé.",
       `${tableCands(o, { check: true, filtre: c => c.statut === 'Proposée' })}
-      <div class="actions"><button class="btn-ok" data-act="valider">Valider la liste</button><button class="btn-danger" data-act="refuser">Refuser la liste</button></div>`);
+      <div class="actions"><button class="btn-ok" data-act="valider">Valider la liste</button><button class="btn-danger" data-act="refuser">Refuser la liste</button></div>`, o);
   } else if (r === 'chaf' && st === 'deposee') {
     h += action("Transformer l'offre en fiche de poste", `Besoin exprimé par le client : « ${esc(o.desc)} »`,
       `<label for="c-titre">Intitulé</label><input id="c-titre" value="${esc(o.titre)}">
@@ -208,32 +228,32 @@ function vueOffre(o) {
       <label>Mots clés de la fiche</label><p class="legend" style="margin-bottom:10px">Cocher un mot clé parent revient à attendre tous ses sous-mots clés.</p>
       <div class="kwtree">${Object.entries(MOTS_CLES).map(([p, cs]) => `<div class="kwgroup"><label class="parent"><input type="checkbox" data-kw="${esc(p)}" ${o.mc.includes(p) ? 'checked' : ''}><span>${esc(p)}</span></label>${cs.map(c => `<label class="child"><input type="checkbox" data-kw="${esc(c)}" ${o.mc.includes(c) || o.mc.includes(p) ? 'checked' : ''} ${o.mc.includes(p) ? 'disabled' : ''}><span>${esc(c)}</span></label>`).join('')}</div>`).join('')}</div>
       <p class="note">En créant la fiche, l'offre est affectée automatiquement à un agent de recrutement spécialisé dans le domaine choisi.</p>
-      <div class="actions"><button class="btn" data-act="fiche">Créer la fiche de poste</button></div>`);
+      <div class="actions"><button class="btn" data-act="fiche">Créer la fiche de poste</button></div>`, o);
   } else if (r === 'chaf' && st === 'selection') {
     h += action('Envoyer la proposition au client', `L'agent ${esc(o.agent)} a retenu ces candidatures. Le client pourra les valider, en supprimer ou refuser la liste.`,
       `${tableCands(o, { filtre: c => c.statut === 'Sélectionnée' })}
-      <div class="actions"><button class="btn" data-act="proposer">Envoyer la proposition</button></div>`);
+      <div class="actions"><button class="btn" data-act="proposer">Envoyer la proposition</button></div>`, o);
   } else if (r === 'agr' && st === 'affectee') {
     h += action("Publier l'offre", 'Les candidats postulent en répondant au post depuis leur propre compte. Choisissez les plateformes.',
       `<div class="platforms">${['LinkedIn', 'Xing', 'Monster'].map(p => `<label><input type="checkbox" data-plat="${p}" checked>${p}</label>`).join('')}</div>
-      <div class="actions"><button class="btn" data-act="publier">Publier le post</button></div>`);
+      <div class="actions"><button class="btn" data-act="publier">Publier le post</button></div>`, o);
   } else if (r === 'agr' && st === 'collecte') {
     const n = o.cands.length, fin = n >= o.nb || o.limiteDepassee;
     h += action('Collecter les candidatures', "Chaque jour, lancez l'extraction (payante) depuis les plateformes : vous récupérez les profils académiques et professionnels avec leurs mots clés, et le score est calculé automatiquement.",
       `<div class="counter"><b>${n}</b><span>candidature${n > 1 ? 's' : ''} sur ${o.nb} voulue${o.nb > 1 ? 's' : ''}</span></div>
       <div class="progress"><i style="width:${Math.min(100, n / o.nb * 100)}%"></i></div>
       <div class="actions"><button class="btn" data-act="extraire">Lancer l'extraction du jour</button><button class="btn-quiet" data-act="limite" ${o.limiteDepassee ? 'disabled' : ''}>Simuler le dépassement de la date limite</button><button class="btn-ok" data-act="cloturer" ${fin ? '' : 'disabled'}>Clôturer la collecte</button>${fin ? '' : '<span class="hint">Possible quand le nombre voulu est atteint ou la date limite dépassée.</span>'}</div>
-      <div style="margin-top:22px">${tableCands(o)}</div>`);
+      <div style="margin-top:22px">${tableCands(o)}</div>`, o);
   } else if (r === 'ed' && st === 'verif') {
     h += action('Corriger les mots clés extraits', "L'extraction automatique fait des erreurs. Retirez un mot clé faux avec ×, ajoutez un mot clé oublié avec la liste. Le score se recalcule tout de suite.",
       `${tableCands(o, { edit: true })}
-      <div class="actions"><button class="btn" data-act="verifier">Valider les corrections</button></div>`);
+      <div class="actions"><button class="btn" data-act="verifier">Valider les corrections</button></div>`, o);
   } else if (r === 'agr' && st === 'verifiee') {
     const seuil = o.seuil ?? 0.5, ok = o.cands.filter(c => score(o, c) >= seuil).length;
     h += action('Sélectionner les candidatures', "Fixez le score minimum. Les candidatures au-dessus du seuil partent chez le chargé d'affaires, les autres sont écartées.",
       `<div class="range-row"><label for="seuil" style="margin:0">Score minimum</label><input type="range" min="0" max="1" step="0.05" value="${seuil}" id="seuil"><span class="val" id="seuilv">${pct(seuil)}</span><span class="hint">${ok} candidature${ok > 1 ? 's' : ''} au-dessus du seuil</span></div>
       <div style="margin-top:18px">${tableCands(o)}</div>
-      <div class="actions"><button class="btn" data-act="selectionner" ${ok ? '' : 'disabled'}>Transmettre la sélection</button></div>`);
+      <div class="actions"><button class="btn" data-act="selectionner" ${ok ? '' : 'disabled'}>Transmettre la sélection</button></div>`, o);
   } else {
     h += attente(o);
   }
@@ -249,7 +269,7 @@ function act(a, o) {
       const titre = $('#f-titre').value.trim(); if (!titre) return toast('Indiquez un intitulé de poste');
       const id = 'O-' + (100 + S.offres.length + 1);
       S.offres.unshift({ id, titre, entreprise: CLIENT.entreprise, compte: CLIENT.compte, autorises: [], domaine: $('#f-dom').value, desc: $('#f-desc').value.trim() || '—', mc: [], nb: +$('#f-nb').value || 3, limite: $('#f-lim').value, statut: 'deposee', agent: null, plats: [], cands: [], tour: 1, limiteDepassee: false });
-      S.sel = id; log(`${id} déposée par le client`, `Compte ${CLIENT.compte}, transmise à ${CHAF.nom}`, 'client'); toast('Offre déposée'); break;
+      S.sel = id; log(`${id} déposée par le client`, `Compte ${CLIENT.compte}, transmise à ${CHAF.nom}`, 'client'); toast('Offre déposée, Karim va la reprendre'); break;
     }
     case 'fiche': {
       o.titre = $('#c-titre').value.trim() || o.titre; o.domaine = $('#c-dom').value; o.nb = +$('#c-nb').value || o.nb; o.limite = $('#c-lim').value || o.limite;
@@ -281,7 +301,7 @@ function act(a, o) {
       const n = o.cands.filter(c => c.statut === 'Sélectionnée').length;
       log(`${o.id} : ${n} candidature(s) sélectionnée(s) par ${o.agent}`, `Score minimum ${pct(seuil)}, transmises au chargé d'affaires`); toast('Sélection transmise au chargé d\'affaires'); break;
     }
-    case 'proposer': o.cands.forEach(c => { if (c.statut === 'Sélectionnée') { c.statut = 'Proposée'; c.garde = true; } }); o.statut = 'proposee'; log(`${o.id} : proposition envoyée au client`, `par ${CHAF.nom}`); toast('Proposition envoyée au client'); break;
+    case 'proposer': o.cands.forEach(c => { if (c.statut === 'Sélectionnée') { c.statut = 'Proposée'; c.garde = true; } }); o.statut = 'proposee'; log(`${o.id} : proposition envoyée au client`, `par ${CHAF.nom}`); toast(`Proposition envoyée à ${qui('client', o).court}`); break;
     case 'valider': {
       const props = o.cands.filter(c => c.statut === 'Proposée'); const gardes = props.filter(c => c.garde !== false);
       if (!gardes.length) return toast('Aucune candidature cochée : utilisez « Refuser la liste »');
